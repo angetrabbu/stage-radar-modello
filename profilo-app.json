@@ -1,0 +1,25 @@
+{
+  "settori": {
+    "P1": "Consulenza strategica",
+    "P1-bis": "Consulenza × AI",
+    "P2": "AI / Data",
+    "P3": "Finanza",
+    "P4": "Istituzioni"
+  },
+  "gruppi": {
+    "cons": "Consulenza",
+    "ai": "AI / Data",
+    "fin": "Finanza",
+    "ist": "Istituzioni"
+  },
+  "testi": {
+    "stage": { "sottotitolo": "Estate 2027 · dopo gli esami" },
+    "lavoro": {
+      "sottotitolo": "Tempo indeterminato · dopo la laurea",
+      "vuoto": "Le posizioni per neolaureati aprono di solito in autunno: l'agente le controlla ogni domenica e le trovi qui appena escono."
+    },
+    "sfide": {
+      "vuoto": "L'agente cerca competizioni, hackathon e progetti adatti al tuo livello due volte a settimana."
+    }
+  }
+}

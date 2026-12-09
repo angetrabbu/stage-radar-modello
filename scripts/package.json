@@ -1,0 +1,9 @@
+{
+  "name": "stage-radar-scripts",
+  "private": true,
+  "type": "module",
+  "description": "Script locali di Stage Radar: pubblicazione cifrata dei dati e notifiche push",
+  "dependencies": {
+    "web-push": "^3.6.7"
+  }
+}
