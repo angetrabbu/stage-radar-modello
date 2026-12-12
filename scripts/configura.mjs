@@ -29,7 +29,7 @@ const hasCV = fs.existsSync(path.join(P.profilo, 'cv.pdf'));
 const prefs = readJSON(path.join(P.profilo, 'preferenze.json'), null);
 if (!hasCV && !prefs) finish(false, "Carica il CV o compila le preferenze dall'app");
 if (!process.env.CLAUDE_CODE_OAUTH_TOKEN && !process.env.ANTHROPIC_API_KEY && !process.env.STAGE_RADAR_LOCAL) {
-  finish(false, 'Manca il codice di Claude: aggiungi il segreto CLAUDE_CODE_OAUTH_TOKEN nel repository');
+  finish(false, "Nessun AI collegato: nell'app vai su ⚙️ → Il tuo AI");
 }
 
 const res = await runClaude(

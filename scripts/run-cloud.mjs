@@ -22,7 +22,7 @@ if (prompt.includes('MODELLO DA CONFIGURARE')) {
   process.exit(0);
 }
 if (!process.env.CLAUDE_CODE_OAUTH_TOKEN && !process.env.ANTHROPIC_API_KEY && !process.env.STAGE_RADAR_LOCAL) {
-  failed = 'Manca il codice di Claude: aggiungi il segreto CLAUDE_CODE_OAUTH_TOKEN nel repository';
+  failed = "Nessun AI collegato: nell'app vai su ⚙️ → Il tuo AI";
 }
 
 if (!failed) {
@@ -44,10 +44,12 @@ if (!failed) {
   );
   fs.writeFileSync(path.join(P.logs, `claude-${today}.txt`), res.out, 'utf8');
   log(`Ricerca terminata (codice ${res.code}).`);
-  if (res.code !== 0) failed = /usage limit|rate limit|limit reached/i.test(res.out)
+  if (res.code !== 0) failed = /credit balance/i.test(res.out)
+    ? 'Credito API Anthropic esaurito: ricaricalo su console.anthropic.com'
+    : /usage limit|rate limit|limit reached/i.test(res.out)
     ? 'Limite di utilizzo di Claude raggiunto: riprova più tardi'
     : /authenticat|invalid.*token|401/i.test(res.out)
-      ? 'Codice di Claude non valido o scaduto: rigeneralo con claude setup-token'
+      ? "Codice dell'AI non valido o scaduto: aggiornalo in ⚙️ → Il tuo AI"
       : 'Claude ha terminato con un errore';
 
   if (node('validate.mjs') !== 0) {

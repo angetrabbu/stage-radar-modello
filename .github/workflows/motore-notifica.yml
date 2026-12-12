@@ -1,0 +1,32 @@
+# Motore della notifica di prova: richiamato da prova-notifica.yml di ogni account.
+name: Motore notifica di prova
+
+on:
+  workflow_call:
+
+jobs:
+  prova:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      APP_URL: https://angetrabbu.github.io/stage-radar/
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prendi la versione aggiornata del motore
+        uses: actions/checkout@v4
+        with:
+          repository: angetrabbu/stage-radar-modello
+          path: .motore
+          persist-credentials: false
+      - name: Aggiorna script e istruzioni
+        run: |
+          cp -r .motore/scripts/. scripts/
+          cp .motore/CONFIGURA.md CONFIGURA.md
+          rm -rf .motore
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --prefix scripts --no-audit --no-fund
+      - run: node scripts/notify.mjs --test --vapid push/vapid.json --subs push/subscriptions.json

@@ -9,16 +9,4 @@ permissions:
 
 jobs:
   prova:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    env:
-      APP_URL: https://angetrabbu.github.io/stage-radar/
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: npm ci --prefix scripts --no-audit --no-fund
-      - run: node scripts/notify.mjs --test --vapid push/vapid.json --subs push/subscriptions.json
+    uses: angetrabbu/stage-radar-modello/.github/workflows/motore-notifica.yml@main
