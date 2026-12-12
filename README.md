@@ -1,6 +1,6 @@
 # Stage Radar: il tuo account
 
-Stage Radar cerca ogni mattina stage, eventi di recruiting, lavoro e competizioni adatti al tuo CV e te li mostra in un'app sul telefono. La ricerca la fa **Claude** (con il tuo abbonamento) su **GitHub**, quindi funziona anche a computer spento.
+Stage Radar cerca ogni mattina stage, eventi di recruiting, lavoro e competizioni adatti al tuo CV e te li mostra in un'app sul telefono. La ricerca la fa **Claude** (con il tuo account) su **GitHub**, quindi funziona anche a computer spento.
 
 **App:** https://angetrabbu.github.io/stage-radar/
 
@@ -49,7 +49,7 @@ Da qui in poi:
 
 ## Domande
 
-**Quanto costa?** Niente oltre all'abbonamento Claude. GitHub offre 2.000 minuti al mese gratis per i repository privati, e una ricerca ne usa circa 25: una al giorno più qualche ricerca extra ci sta comodamente.
+**Quanto costa?** Con l'abbonamento Claude, niente in più. Con una chiave API paghi a consumo ad Anthropic (puoi fissare un limite mensile su console.anthropic.com). GitHub offre 2.000 minuti al mese gratis per i repository privati, e una ricerca ne usa circa 25: una al giorno più qualche ricerca extra ci sta comodamente.
 
 **Uso il Claude di qualcun altro?** No: ogni repository ha il proprio codice AI, collegato dalla sua app. Chi ti ha passato l'app non vede né paga le tue ricerche.
 

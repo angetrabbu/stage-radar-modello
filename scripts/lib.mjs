@@ -31,9 +31,15 @@ export async function runClaude(prompt, { tools, allowed, disallowed, timeoutMin
     '--no-session-persistence',
     '--output-format', 'text',
   ];
-  if (process.env.CLAUDE_MODEL) args.push('--model', process.env.CLAUDE_MODEL);
+  // Con una chiave API si paga a consumo: modello di fascia media salvo scelta diversa.
+  const model = process.env.CLAUDE_MODEL || (process.env.ANTHROPIC_API_KEY ? 'sonnet' : '');
+  if (model) args.push('--model', model);
+  // Una sola credenziale: i segreti mancanti arrivano come variabili vuote, toglile.
+  const env = { ...process.env };
+  for (const k of ['ANTHROPIC_API_KEY', 'CLAUDE_CODE_OAUTH_TOKEN']) if (!env[k]) delete env[k];
+  if (env.ANTHROPIC_API_KEY) delete env.CLAUDE_CODE_OAUTH_TOKEN;
   return new Promise((resolve) => {
-    const child = spawn(process.env.CLAUDE_BIN || 'claude', args, { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(process.env.CLAUDE_BIN || 'claude', args, { cwd: ROOT, env, stdio: ['ignore', 'pipe', 'pipe'] });
     let out = '';
     child.stdout.on('data', (d) => { out += d; });
     child.stderr.on('data', (d) => { out += d; });
