@@ -14,10 +14,14 @@ for (const f of ['push/vapid.json', 'profilo/cv.pdf', 'profilo/preferenze.json']
 
 const box = (cmd) => spawnSync('codex', ['sandbox', '-P', 'stage-radar', '-C', ROOT, '--', 'bash', '-c', cmd], { cwd: ROOT, encoding: 'utf8', timeout: 20000 });
 let bad = 0;
+const report = [];
 const check = (job, what, cmd, expected) => {
   const r = box(cmd);
   const ok = (r.status === 0) === expected;
-  if (!ok) bad++;
+  if (!ok) {
+    bad++;
+    report.push(`${job}: ${what} (codice ${r.status}${r.error ? ` ${r.error.code}` : ""}) ${(r.stderr || "").trim().slice(-250)}`);
+  }
   console.log(`${ok ? 'ok    ' : 'ERRORE'} ${job}: ${what}${ok ? '' : ` (codice ${r.status}) ${(r.stderr || '').slice(-400)}`}`);
 };
 
@@ -45,4 +49,9 @@ for (const job of ['ricerca', 'prova', 'configura']) {
   }
 }
 console.log(bad ? `${bad} controlli falliti` : 'Gabbia a posto.');
+// Come annotazione si legge anche senza accedere a GitHub. Qui i dati sono tutti finti.
+if (bad) {
+  const text = report.join('\n').slice(0, 3500).replace(/%/g, '%25').replace(/\r/g, '').replace(/\n/g, '%0A');
+  console.log('::error title=Gabbia::' + text);
+}
 process.exit(bad ? 1 : 0);
