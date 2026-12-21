@@ -1,12 +1,15 @@
 // Configura l'agente dal CV e dalle preferenze caricate dall'app (GitHub Actions).
-// Legge profilo/cv.pdf e profilo/preferenze.json, fa riscrivere a Claude MASTER_PROMPT.md,
+// Legge profilo/cv.pdf e profilo/preferenze.json, fa riscrivere all'AI collegato MASTER_PROMPT.md,
 // profilo-app.json e profilo/riepilogo.md seguendo CONFIGURA.md, poi controlla il risultato.
 // Esito in state/config_run.json (l'app lo mostra).
 //
 // Uso (in .github/workflows/configura.yml):  node scripts/configura.mjs
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
-import { ROOT, P, readJSON, writeJSON, todayRome, runClaude } from './lib.mjs';
+import { spawnSync } from 'node:child_process';
+import { ROOT, P, readJSON, writeJSON, todayRome } from './lib.mjs';
+import { aiEngine, aiError, runAI, ACCESS, NO_AI } from './ai.mjs';
 
 const FILES = ['MASTER_PROMPT.md', 'profilo-app.json', path.join('profilo', 'riepilogo.md')];
 const backup = Object.fromEntries(FILES.map((f) => {
@@ -28,19 +31,46 @@ const finish = (ok, error) => {
 const hasCV = fs.existsSync(path.join(P.profilo, 'cv.pdf'));
 const prefs = readJSON(path.join(P.profilo, 'preferenze.json'), null);
 if (!hasCV && !prefs) finish(false, "Carica il CV o compila le preferenze dall'app");
-if (!process.env.CLAUDE_CODE_OAUTH_TOKEN && !process.env.ANTHROPIC_API_KEY && !process.env.STAGE_RADAR_LOCAL) {
-  finish(false, "Nessun AI collegato: nell'app vai su ⚙️ → Il tuo AI");
-}
+const engine = aiEngine();
+if (!engine) finish(false, NO_AI);
 
-const res = await runClaude(
-  `Data di oggi: ${todayRome()}. Leggi il file CONFIGURA.md in questa cartella ed esegui le istruzioni per Claude. Non fare domande: nessuno può risponderti, usa CV e preferenze.`,
+// Codex non legge i PDF: gli diamo il testo del CV, o le pagine come immagini se è una scansione.
+const CV_TXT = path.join(P.profilo, 'cv.txt');
+const cvImages = [];
+let cvNote = '';
+if (engine === 'codex' && hasCV) {
+  const pdf = path.join(P.profilo, 'cv.pdf');
+  spawnSync('pdftotext', ['-layout', pdf, CV_TXT], { stdio: 'inherit' });
+  const text = fs.existsSync(CV_TXT) ? fs.readFileSync(CV_TXT, 'utf8') : '';
+  if (text.replace(/\s/g, '').length > 200) cvNote = ' Il testo del CV è in profilo/cv.txt: leggi quello al posto del PDF.';
+  else {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cv-'));
+    spawnSync('pdftoppm', ['-r', '110', '-png', '-l', '4', pdf, path.join(dir, 'cv')], { stdio: 'inherit' });
+    cvImages.push(...fs.readdirSync(dir).sort().map((f) => path.join(dir, f)));
+    if (!cvImages.length) { fs.rmSync(CV_TXT, { force: true }); finish(false, 'Non riesco a leggere il CV: ricaricalo in PDF dall\'app'); }
+    cvNote = ' Le pagine del CV sono le immagini allegate.';
+  }
+}
+fs.mkdirSync(P.profilo, { recursive: true });
+
+const res = await runAI(
+  engine,
+  `Data di oggi: ${todayRome()}. Leggi il file CONFIGURA.md in questa cartella ed esegui le istruzioni per Claude. Non fare domande: nessuno può risponderti, usa CV e preferenze.${cvNote}`,
   {
-    tools: 'Read,Write,Edit',
-    allowed: 'Read(./**),Edit(./MASTER_PROMPT.md),Edit(./profilo-app.json),Edit(./profilo/riepilogo.md)',
-    disallowed: 'Read(./.git/**),Read(./push/**),Edit(./scripts/**),Edit(./.github/**),Edit(./state/**),Edit(./app-data/**),Edit(./push/**)',
+    claude: {
+      tools: 'Read,Write,Edit',
+      allowed: 'Read(./**),Edit(./MASTER_PROMPT.md),Edit(./profilo-app.json),Edit(./profilo/riepilogo.md)',
+      disallowed: 'Read(./.git/**),Read(./push/**),Edit(./scripts/**),Edit(./.github/**),Edit(./state/**),Edit(./app-data/**),Edit(./push/**)',
+    },
+    codex: {
+      search: false,
+      images: cvImages,
+      access: ACCESS.configura,
+    },
     timeoutMin: 15,
   },
 );
+fs.rmSync(CV_TXT, { force: true });
 fs.mkdirSync(P.logs, { recursive: true });
 fs.writeFileSync(path.join(P.logs, `configura-${todayRome()}.txt`), res.out, 'utf8');
 
@@ -64,7 +94,7 @@ if (backup['MASTER_PROMPT.md'] && fs.existsSync(mpPath)) {
 
 // Controlli: il prompt è stato riscritto e ha ancora la struttura che serve agli script.
 const problems = [];
-if (res.code !== 0) problems.push(/usage limit|rate limit/i.test(res.out) ? 'limite di utilizzo di Claude raggiunto, riprova più tardi' : 'Claude ha terminato con un errore');
+if (res.code !== 0) problems.push(aiError(engine, res.out));
 const mp = fs.existsSync(path.join(ROOT, 'MASTER_PROMPT.md')) ? fs.readFileSync(path.join(ROOT, 'MASTER_PROMPT.md'), 'utf8') : '';
 if (mp.includes('MODELLO DA CONFIGURARE')) problems.push('il profilo non è stato riscritto');
 for (const h of ['## 0. ', '## 3. ', '## 7. ', '## 11. ']) if (!mp.includes(h)) problems.push(`manca la sezione "${h.trim()}"`);

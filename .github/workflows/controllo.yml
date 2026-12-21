@@ -1,0 +1,28 @@
+# Controllo automatico del modello pubblico: la gabbia di Codex regge su Linux? Nessun account AI.
+# Nelle copie private delle persone non fa nulla.
+name: Controllo
+
+on:
+  push:
+    paths: ['scripts/**', '.github/workflows/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gabbia:
+    if: github.repository == 'angetrabbu/stage-radar-modello'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CODEX_HOME: /home/runner/.codex-stage
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --prefix scripts --no-audit --no-fund
+      - run: HA_CHATGPT=true bash scripts/prepara-ai.sh
+      - run: bash scripts/prova-accesso.sh
+      - run: node scripts/prova-gabbia.mjs

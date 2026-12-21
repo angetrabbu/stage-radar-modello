@@ -8,11 +8,19 @@ on:
         required: false
       ANTHROPIC_API_KEY:
         required: false
+      CODEX_AUTH_JSON:
+        required: false
+      OPENAI_API_KEY:
+        required: false
+      STAGE_RADAR_GITHUB_KEY:
+        required: false
 
 jobs:
   configura:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    env:
+      CODEX_HOME: /home/runner/.codex-stage
     steps:
       - uses: actions/checkout@v4
         with:
@@ -32,14 +40,28 @@ jobs:
         with:
           node-version: 22
       - name: Installa gli strumenti
+        env:
+          HA_CLAUDE: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' || secrets.ANTHROPIC_API_KEY != '' }}
+          HA_CHATGPT: ${{ secrets.CODEX_AUTH_JSON != '' || secrets.OPENAI_API_KEY != '' }}
         run: |
           npm ci --prefix scripts --no-audit --no-fund
-          npm install -g @anthropic-ai/claude-code --no-audit --no-fund
+          bash scripts/prepara-ai.sh
+      - name: Apri l'accesso ChatGPT
+        env:
+          CODEX_AUTH_JSON: ${{ secrets.CODEX_AUTH_JSON }}
+        run: bash scripts/accesso-chatgpt.sh apri
       - name: Configura dal CV
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CODEX_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: node scripts/configura.mjs
+      - name: Salva l'accesso ChatGPT rinnovato
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.STAGE_RADAR_GITHUB_KEY }}
+        run: bash scripts/accesso-chatgpt.sh salva
       - name: Salva
         if: always()
         env:
