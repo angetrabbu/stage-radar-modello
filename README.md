@@ -33,7 +33,7 @@ Ti servono un account GitHub gratuito e il tuo AI: un abbonamento Claude (Pro/Ma
 2. Scrivi il repository (`nome-utente/stage-radar-dati`), incolla la chiave e tocca **Collega**.
 3. Tocca **Collega il tuo AI** e scegli:
    - **Abbonamento Claude** (Pro o Max, nessun costo in più): serve un computer una volta, per scrivere `claude setup-token` e copiare il codice `sk-ant-oat…`;
-   - **Abbonamento ChatGPT** (Plus o Pro, nessun costo in più): serve un computer una volta, vedi sotto;
+   - **Abbonamento ChatGPT** (Plus o Pro, nessun costo in più; Free e Go non bastano): serve un computer una volta, vedi sotto;
    - **Chiave API Anthropic** o **Chiave API OpenAI** (a consumo, si creano anche dal telefono su console.anthropic.com o platform.openai.com).
 
    Il codice viene cifrato sul telefono e salvato nel tuo repository: le ricerche usano il tuo account, non quello di altri. L'app lo prova subito e in circa 2 minuti ti dice se funziona.
@@ -48,12 +48,20 @@ Da qui in poi:
 
 ### Collegare l'abbonamento ChatGPT
 
-Dal computer (Windows, con [Node.js](https://nodejs.org) installato), in PowerShell, un comando alla volta:
+Dal computer, con [Node.js](https://nodejs.org) installato, un comando alla volta. Su Windows, in PowerShell:
 
 ```powershell
 npm.cmd install -g @openai/codex
 $env:CODEX_HOME="$HOME\stage-radar-chatgpt"; mkdir -Force $env:CODEX_HOME; codex.cmd -c cli_auth_credentials_store=file login
 Get-Content "$HOME\stage-radar-chatgpt\auth.json" -Raw | Set-Clipboard
+```
+
+Su Mac, nel Terminale:
+
+```bash
+npm install -g @openai/codex
+export CODEX_HOME=~/stage-radar-chatgpt; mkdir -p "$CODEX_HOME"; codex -c cli_auth_credentials_store=file login
+pbcopy < ~/stage-radar-chatgpt/auth.json
 ```
 
 Il secondo apre il browser per accedere a ChatGPT, il terzo copia l'accesso. Apri l'app anche sul computer, collega l'account, scegli **Abbonamento ChatGPT**, incolla e salva. Poi cancella la cartella `stage-radar-chatgpt`: il suo contenuto vale come una password.

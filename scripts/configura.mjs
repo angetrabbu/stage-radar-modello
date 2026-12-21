@@ -53,6 +53,26 @@ if (engine === 'codex' && hasCV) {
 }
 fs.mkdirSync(P.profilo, { recursive: true });
 
+// Oltre ai tre file previsti non deve cambiare niente: fotografiamo la cartella principale e
+// profilo/, le uniche dove Codex può scrivere, e dopo rimettiamo tutto com'era.
+const snapshot = ['.', 'profilo'].map((dir) => [dir, new Map(fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true })
+  .map((e) => [e.name, e.isFile() ? fs.readFileSync(path.join(ROOT, dir, e.name)) : null]))]);
+const undoExtras = () => {
+  for (const [dir, before] of snapshot) {
+    const at = (n) => path.join(ROOT, dir, n);
+    for (const n of fs.readdirSync(path.join(ROOT, dir))) {
+      if (!before.has(n) && !FILES.includes(path.join(dir, n))) fs.rmSync(at(n), { recursive: true, force: true });
+    }
+    for (const [n, buf] of before) {
+      if (!buf || FILES.includes(path.join(dir, n))) continue;
+      if (!fs.existsSync(at(n)) || !fs.statSync(at(n)).isFile() || !fs.readFileSync(at(n)).equals(buf)) {
+        fs.rmSync(at(n), { recursive: true, force: true });
+        fs.writeFileSync(at(n), buf);
+      }
+    }
+  }
+};
+
 const res = await runAI(
   engine,
   `Data di oggi: ${todayRome()}. Leggi il file CONFIGURA.md in questa cartella ed esegui le istruzioni per Claude. Non fare domande: nessuno può risponderti, usa CV e preferenze.${cvNote}`,
@@ -70,6 +90,7 @@ const res = await runAI(
     timeoutMin: 15,
   },
 );
+undoExtras();
 fs.rmSync(CV_TXT, { force: true });
 fs.mkdirSync(P.logs, { recursive: true });
 fs.writeFileSync(path.join(P.logs, `configura-${todayRome()}.txt`), res.out, 'utf8');
