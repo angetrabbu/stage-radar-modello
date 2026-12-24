@@ -47,6 +47,8 @@ export function codexConfig({ access, search }) {
     '":minimal" = "read"',
     '":tmpdir" = "write"',
     '":slash_tmp" = "write"',
+    // Su Linux la gabbia riavvia Codex al suo interno: deve poter leggere la cartella di Node, dov'è installato.
+    ...(process.platform === 'linux' ? [`${JSON.stringify(path.resolve(path.dirname(process.execPath), '..'))} = "read"`] : []),
     '',
     '[permissions.stage-radar.filesystem.":workspace_roots"]',
     ...rows,
